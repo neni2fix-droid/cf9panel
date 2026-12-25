@@ -1,0 +1,45 @@
+PASS auth: no token: every protected route is 401 and nothing is called upstream
+PASS auth: expired → 401
+PASS auth: wrong audience → 401
+PASS auth: wrong issuer → 401
+PASS auth: not yet valid → 401
+PASS auth: bad signature → 401
+PASS auth: unknown key id → 401
+PASS auth: alg none → 401
+PASS auth: no identity → 401
+PASS auth: garbage → 401
+PASS auth: tampered payload → 401
+PASS auth: forged identity header and cookie → 401
+PASS auth: missing team/AUD config → 401 even with a good token
+PASS auth: certs endpoint down → 401
+PASS auth: valid token → 200; keys cached
+PASS auth: signed in: unknown path 404, POST 405, query on /api/cf 400
+PASS public: only /api/track (POST, OPTIONS) and the tracker are open
+PASS collector: approved origin accepted, subdomain too
+PASS collector: other, http, missing origin and mismatched site rejected
+PASS collector: oversize (declared and streamed), malformed, null, array rejected
+PASS collector: database failure → 503; rate limit → 429
+PASS analytics: 24h and 7d windows are exact; all-time count
+PASS cf: secret missing: every module says so, zero upstream calls
+PASS cf: normal data, pagination, zone filter, minimal output
+PASS cf: 401 → token_rejected (1 attempt)
+PASS cf: 403 → permission_denied (1 attempt)
+PASS cf: 404 → not_found (1 attempt)
+PASS cf: 429 → rate_limited (1 attempt)
+PASS cf: 429 → rate_limited (2 attempts)
+PASS cf: 500 → upstream_error (2 attempts)
+PASS cf: 503 → upstream_error (2 attempts)
+PASS cf: 200 → malformed_response (1 attempt)
+PASS cf: 200 → upstream_error (2 attempts)
+PASS cf: 403 → not_enabled (1 attempt)
+PASS cf: timeout → timeout
+PASS cf: one missing permission does not blank the others
+PASS cf: empty account
+PASS cf: stale cache shown on upstream failure, not on permission loss
+PASS cf: bad server config → 500 generic; unsafe upstream name never enters a path
+PASS secrets: no token or JWT in responses or logs
+PASS ui: secret missing: dashboard says Not connected, analytics still work
+PASS ui: live data renders in every module; upstream markup stays text
+PASS ui: permission denied and API error states
+PASS ui: mobile: bottom nav switches views, More menu, no sideways page scroll
+44 passed, 0 failed
