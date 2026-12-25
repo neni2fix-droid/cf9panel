@@ -1,0 +1,1 @@
+{"name":"cf9panel","private":true,"type":"module","scripts":{"test":"node test/phase1.test.mjs"}}
