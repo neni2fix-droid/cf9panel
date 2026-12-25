@@ -505,3 +505,29 @@ Each phase: Grok Bot reviews the diff and runs QA on staging, then Godwin approv
 - https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/
 - https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/
 - https://core.telegram.org/bots/api and https://core.telegram.org/bots/faq
+
+## Appendix: Lessons from similar open-source projects (added 25 Dec 2026, 05:30 GMT)
+
+Reviewed: bearBoy80/cflareOps, hefy2027/cf-manager, exynos967/Cloudflare-Dashboard, elhenro/cf-dashboard, cloudflare/agents-starter, DomWane/workers-personal-agent, bensprks/stratus-agent, writerslogic/facet, hayaran/Edgemetry, RavelloH/InsightFlare, cloudflare/mcp. Use them as reference designs only; check each licence before reusing code.
+
+### Analytics (improves what is live today; prioritise)
+1. **Remove the persistent browser visitor ID.** The tracker currently stores `cf9_vid` in localStorage. Switch to a server-side daily-rotating salted hash, e.g. `sha256(daily_salt + site + ip + user_agent)`, with the salt rotated daily and deleted after 2 days (Facet, Edgemetry). No cookie or localStorage on brand sites.
+2. **Design for D1 free-tier write limits** (100,000 rows written/day; each secondary index and each DELETE costs writes). Add hourly rollup tables populated by a cron trigger; keep raw events lean; avoid nightly bulk DELETEs (Edgemetry, Facet).
+3. **Bot filtering** on ingest (user-agent and Cloudflare bot signals where available) so counts reflect people (InsightFlare).
+4. **Zone traffic from Cloudflare GraphQL Analytics** (request trends, top countries) for every zone, including sites without the tracker (exynos967). Needs a read-only Analytics permission on the token; add only with Godwin's OK.
+
+### Dashboard
+5. **Sync-and-cache inventory** into D1/KV on a schedule, show "last synced" in the UI, serve from cache, refresh on demand (cflareOps, elhenro). Reduces API calls and survives upstream errors.
+6. **Friction for destructive actions** (for the later write phase): type-the-name confirmation for deletes, a second confirmation before any SQL write (cflareOps).
+7. **Multi-account-ready data model**: key every cached resource by account ID now, even with one account (cflareOps, cf-manager).
+
+### Agent
+8. **Follow cloudflare/agents-starter's three tool patterns**: server auto-execute (read tools), client-side, and human-in-the-loop approval (all write actions).
+9. **Hard per-run budget**: a subrequest/tool-call counter with a reserve, and one zod schema per tool used both as the model-facing JSON Schema and as the validator of its output (workers-personal-agent).
+10. **Cloudflare's official MCP server** (`https://mcp.cloudflare.com/mcp`, cloudflare/mcp) as a later option for approval-gated write actions instead of hand-writing every write tool. Account tokens need "Account Resources: Read".
+11. **Telegram as one private chat bound to one agent instance**; setup validates the bot token before any deploy (stratus-agent).
+
+### Setup
+12. **"Deploy to Cloudflare" button and a `wrangler.jsonc.example`** with `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, bindings and secrets documented, so a fresh staging copy is quick (Edgemetry, elhenro, workers-personal-agent).
+
+Suggested order: 1, 2, 3, 5 alongside the Phase 1 release work; 4, 6, 7 next; 8 to 11 within the agentic phases; 12 any time.
